@@ -1,0 +1,13 @@
+{
+    "name": "pxt-unbdev-rfid",
+    "version": "0.1.0",
+    "private": true,
+    "scripts": {
+        "build": "pxt build",
+        "test": "pxt test",
+        "asserts": "node scripts/run-asserts.cjs"
+    },
+    "devDependencies": {
+        "pxt": "0.5.1"
+    }
+}
