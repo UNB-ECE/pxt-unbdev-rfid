@@ -3,7 +3,7 @@
 Read the ID of the card on the reader.
 
 ```sig
-UNBdevRFID.createReader(UNBdevRFID.ChipSelect.P8).cardId()
+UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA).cardId()
 ```
 
 ## Returns
@@ -20,7 +20,7 @@ ID give an empty text and **last error** **unsupported card**.
 ## Example
 
 ```blocks
-let rfid = UNBdevRFID.createReader(UNBdevRFID.ChipSelect.P8)
+let rfid = UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA)
 basic.forever(function () {
     let id = rfid.cardId()
     if (id != "") {

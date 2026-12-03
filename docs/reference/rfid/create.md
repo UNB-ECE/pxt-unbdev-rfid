@@ -3,7 +3,7 @@
 Create an RC522 RFID reader.
 
 ```sig
-UNBdevRFID.createReader(UNBdevRFID.ChipSelect.P8)
+UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA)
 ```
 
 The block makes a variable called **rfid** that holds the reader. All the
@@ -11,14 +11,30 @@ other RFID blocks use that variable. Put it in **on start**.
 
 ## Parameters
 
-* **cs**: the pin terminal the module's **SDA** pin is connected to: **P8**
-  (the default), **P2**, **P1**, or **P0**.
+* **connection**: where the reader is wired. **Click A** (the default) or
+  **Click B** for a Click (mikroBUS) socket, or **I/O header, SDA on P8**
+  (or P2, P1, P0) for the micro:bit's own SPI pins.
 
 ## Returns
 
 * An RFID reader. It is set up the first time another RFID block uses it.
 
-## Wiring
+## Wiring: Click socket
+
+| RC522 pin | Click socket pin |
+|---|---|
+| **SDA** | **CS** |
+| **SCK** | **SCK** |
+| **MOSI** | **MOSI** |
+| **MISO** | **MISO** |
+| **IRQ** | not connected |
+| **GND** | **GND** |
+| **RST** | **RST** |
+| **3.3V** | **3.3V** |
+
+All seven wires go to the same side of the socket.
+
+## Wiring: I/O header
 
 | RC522 pin | Connects to |
 |---|---|
@@ -30,13 +46,13 @@ other RFID blocks use that variable. Put it in **on start**.
 | **RST** | **3.3V** terminal |
 | **3.3V** | I/O header pin 15 (+3V3) |
 
-* **3.3V only**; never connect the reader to +5V. IRQ is not connected.
+* **3.3V only**; never connect the reader to +5V.
 * Header pin numbers are for the Rev 5.2 board; on Rev 4.1 check the labels.
 
 ## Example
 
 ```blocks
-let rfid = UNBdevRFID.createReader(UNBdevRFID.ChipSelect.P8)
+let rfid = UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA)
 basic.forever(function () {
     if (rfid.cardPresent()) {
         basic.showIcon(IconNames.Yes)
@@ -49,7 +65,7 @@ basic.forever(function () {
 
 ## See also
 
-**card ID**, **on card detected**, **reader connected**
+**card ID**, **on card detected**, **card text**, **reader connected**
 
 ```package
 unbdev-rfid=github:UNB-ECE/pxt-unbdev-rfid

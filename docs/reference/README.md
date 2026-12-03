@@ -13,5 +13,7 @@ pending.
 * [Card ID](rfid/card-id.md)
 * [On card detected](rfid/on-card.md)
 * [Last card ID](rfid/last-card-id.md)
+* [Card text](rfid/card-text.md)
+* [Write text to card](rfid/write-text.md)
 * [Reader connected](rfid/connected.md)
 * [Last error](rfid/last-error.md)

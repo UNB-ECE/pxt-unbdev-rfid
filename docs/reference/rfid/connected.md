@@ -3,7 +3,7 @@
 Check whether the RC522 answers on SPI.
 
 ```sig
-UNBdevRFID.createReader(UNBdevRFID.ChipSelect.P8).connected()
+UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA).connected()
 ```
 
 ## Returns
@@ -19,7 +19,7 @@ program to check the wiring, not in a fast loop.
 ## Example
 
 ```blocks
-let rfid = UNBdevRFID.createReader(UNBdevRFID.ChipSelect.P8)
+let rfid = UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA)
 if (rfid.connected()) {
     basic.showIcon(IconNames.Yes)
 } else {

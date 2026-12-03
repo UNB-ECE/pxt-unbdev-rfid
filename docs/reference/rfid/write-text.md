@@ -1,0 +1,45 @@
+# Write text to card
+
+Store text on a card.
+
+```sig
+UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA).writeText("hello")
+```
+
+## Parameters
+
+* **text**: the text to store. Only the first 48 characters fit; shorter text
+  is padded with spaces, which **card text** removes again.
+
+## Usage notes
+
+* The block **waits** until a card is on the reader, then writes. Your
+  program does not continue until a card is tapped.
+* Hold the card still until it finishes: on a Click socket the write takes
+  about two seconds.
+* Check **last error** afterwards: **none** means the text was stored.
+* Only data blocks 8, 9 and 10 are written. The blocks that hold the card's
+  keys are never touched, so the card cannot be locked by this block.
+
+## Example
+
+```blocks
+let rfid = UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA)
+input.onButtonPressed(Button.AB, function () {
+    basic.showString("TAP")
+    rfid.writeText("hello")
+    if (rfid.lastError() == UNBdevRFID.ErrorCode.None) {
+        basic.showIcon(IconNames.Yes)
+    } else {
+        basic.showIcon(IconNames.No)
+    }
+})
+```
+
+## See also
+
+**card text**, **last error**
+
+```package
+unbdev-rfid=github:UNB-ECE/pxt-unbdev-rfid
+```

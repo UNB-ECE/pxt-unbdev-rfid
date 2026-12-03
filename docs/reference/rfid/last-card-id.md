@@ -3,7 +3,7 @@
 Read the ID of the last card the reader saw.
 
 ```sig
-UNBdevRFID.createReader(UNBdevRFID.ChipSelect.P8).lastCardId()
+UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA).lastCardId()
 ```
 
 ## Returns
@@ -19,7 +19,7 @@ card was used last, for example after pressing a button.
 ## Example
 
 ```blocks
-let rfid = UNBdevRFID.createReader(UNBdevRFID.ChipSelect.P8)
+let rfid = UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA)
 rfid.onCardDetected(function (cardId) {
     basic.showIcon(IconNames.Yes)
 })

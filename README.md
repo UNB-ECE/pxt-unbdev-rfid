@@ -1,20 +1,22 @@
 # pxt-unbdev-rfid
 
 Independently importable Microsoft MakeCode extension for the RC522 (NXP
-MFRC522) RFID reader on UNBdev.board. The reader uses the micro:bit's own SPI
-pins on the board's micro:bit I/O header (SCK = P13, MISO = P14, MOSI = P15),
-with its **SDA** (chip select) pin on the **P8** terminal by default.
+MFRC522) RFID reader on UNBdev.board. The reader connects to a **Click
+socket** (A or B), where the board's controller runs the SPI, or to the
+micro:bit's own SPI pins on the board's micro:bit I/O header (SCK = P13,
+MISO = P14, MOSI = P15) with its **SDA** (chip select) pin on a terminal.
 
 This is a sensor extension, separate from the base
 [`pxt-unbdev-board`](https://github.com/UNB-ECE/pxt-unbdev-board) extension.
 Like the other UNBdev.board sensor extensions it depends on the board
 package, so importing it also installs that package and the project is
-micro:bit V2 only. The reader is driven directly over the micro:bit's SPI,
-not through the routed controller transport or the mikroBUS sockets.
+micro:bit V2 only. The Click socket route uses that package's controller
+transport.
 
-It reads the 4-byte unique ID of the MIFARE Classic cards and fobs sold with
-RC522 kits. Cards with a 7-byte ID are reported as unsupported; reading or
-writing card memory is not included.
+It reads the 4-byte unique ID of the MIFARE Classic 1K cards and fobs sold
+with RC522 kits, and stores up to 48 characters of text in their data blocks
+8, 9 and 10 with the factory key (compatible with the Brilliant Labs MFRC522
+Click blocks). Cards with a 7-byte ID are reported as unsupported.
 
 ## Import
 
@@ -29,10 +31,12 @@ dialog. The package declares:
 
 After import, the **UNBdev.board RFID** category provides:
 
-* **UNBdev.board RFID reader with SDA on P8/P2/P1/P0** — create an instance
-  and a variable called **rfid**.
+* **UNBdev.board RFID reader on Click A** — create an instance and a variable
+  called **rfid**; choose Click B or an I/O header option to match the wiring.
 * **card present**, **card ID** (for example `A1B2C3D4`), and **last card
   ID**.
+* **card text** and **write ... to card** — read and store up to 48
+  characters on the card.
 * **on card detected (cardId)** — run code once each time a card is placed
   on the reader.
 * **reader connected** and **last error** — check the wiring.
@@ -40,7 +44,7 @@ After import, the **UNBdev.board RFID** category provides:
 A typical program:
 
 ```blocks
-let rfid = UNBdevRFID.createReader(UNBdevRFID.ChipSelect.P8)
+let rfid = UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA)
 rfid.onCardDetected(function (cardId) {
     music.playTone(Note.C5, music.beat(BeatFraction.Eighth))
     basic.showString(cardId)
@@ -53,6 +57,18 @@ unbdev-rfid=github:UNB-ECE/pxt-unbdev-rfid
 
 ## Hardware
 
+Click socket (recommended):
+
+| RC522 pin | Click socket pin |
+|---|---|
+| **SDA** | **CS** |
+| **SCK** / **MOSI** / **MISO** | **SCK** / **MOSI** / **MISO** |
+| **RST** | **RST** |
+| **3.3V** / **GND** | **3.3V** / **GND** |
+| **IRQ** | not connected |
+
+micro:bit I/O header:
+
 | RC522 pin | Connects to |
 |---|---|
 | **SDA** | **P8** terminal |
@@ -64,8 +80,8 @@ unbdev-rfid=github:UNB-ECE/pxt-unbdev-rfid
 
 The reader is **3.3V only**. Header pin numbers come from the UNB Dev Board
 Student Guide (Rev 5.2); check the labels on a Rev 4.1 board. See
-[the RFID guide](docs/rfid.md) for details, errors, an example card lock,
-troubleshooting, and the physical verification list.
+[the RFID guide](docs/rfid.md) for details, errors, example card lock and name
+badge programs, troubleshooting, and the physical verification list.
 
 ## Development
 
@@ -79,16 +95,18 @@ npm run asserts          # run the test.ts assertions in Node
 
 ## Verification status
 
-The extension and its routing, SPI address, detection, check-byte, hex and UID
-tests compile with `pxt test`. That only type-checks `test.ts`, so
-`npm run asserts` (also run in CI) executes its assertions in Node. Physical
-behavior remains pending:
+The extension and its routing, SPI frame, detection, check-byte, hex, UID,
+CRC, ACK and card-text tests compile with `pxt test`. That only type-checks
+`test.ts`, so `npm run asserts` (also run in CI) executes its assertions in
+Node. Physical behavior remains pending:
 
+* **reader connected** on Click A, Click B and the I/O header;
 * that the I/O header's SPI_EXT pins are P13, P14 and P15 on the board
   revision used;
-* **reader connected** with the reader wired and unplugged;
 * reading the kit card and fob repeatedly, and the range;
-* **on card detected** firing once per tap.
+* **on card detected** firing once per tap;
+* card text written and read back, including text written by the Brilliant
+  Labs blocks.
 
 Treat the examples as API documentation, not a hardware validation claim.
 
