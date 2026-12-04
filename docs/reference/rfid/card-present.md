@@ -1,4 +1,4 @@
-# Card present
+# Is a card on the reader?
 
 Check whether a card is on the reader.
 
@@ -9,7 +9,7 @@ UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA).cardPresent()
 ## Returns
 
 * **true** while a card is on the reader, **false** when there is none or the
-  scan failed (see **last error**).
+  scan failed (see **last problem**).
 
 ## Usage notes
 
@@ -32,7 +32,7 @@ basic.forever(function () {
 
 ## See also
 
-**card ID**, **on card detected**
+**card ID**, **on rfid card scanned**
 
 ```package
 unbdev-rfid=github:UNB-ECE/pxt-unbdev-rfid

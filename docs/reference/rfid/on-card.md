@@ -1,4 +1,4 @@
-# On card detected
+# On card scanned
 
 Run code once each time a card is placed on the reader.
 

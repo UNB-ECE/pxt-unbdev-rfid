@@ -11,17 +11,17 @@ other RFID blocks use that variable. Put it in **on start**.
 
 ## Parameters
 
-* **connection**: where the reader is wired. **Click A** (the default) or
-  **Click B** for a Click (mikroBUS) socket, or **I/O header, SDA on P8**
-  (or P2, P1, P0) for the micro:bit's own SPI pins.
+* **connection**: where the reader is wired: **mikroBUS A** (the
+  default) or **mikroBUS B**, or **micro:bit pins (SDA on P8)** (or P2,
+  P1, P0) for the micro:bit's own SPI pins on the I/O header.
 
 ## Returns
 
 * An RFID reader. It is set up the first time another RFID block uses it.
 
-## Wiring: Click socket
+## Wiring: mikroBUS socket
 
-| RC522 pin | Click socket pin |
+| RC522 pin | mikroBUS socket pin |
 |---|---|
 | **SDA** | **CS** |
 | **SCK** | **SCK** |
@@ -65,7 +65,7 @@ basic.forever(function () {
 
 ## See also
 
-**card ID**, **on card detected**, **card text**, **reader connected**
+**card ID**, **on rfid card scanned**, **card text**, **is rfid connected?**
 
 ```package
 unbdev-rfid=github:UNB-ECE/pxt-unbdev-rfid

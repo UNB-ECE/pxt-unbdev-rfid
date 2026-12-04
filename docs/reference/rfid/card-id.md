@@ -15,7 +15,7 @@ UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA).cardId()
 
 Every card has its own ID, so you can compare it with a saved ID to recognise
 a card. The ID is read, not written: it cannot be changed. Cards with a 7-byte
-ID give an empty text and **last error** **unsupported card**.
+ID give an empty text and **last problem** **card not supported**.
 
 ## Example
 
@@ -32,7 +32,7 @@ basic.forever(function () {
 
 ## See also
 
-**on card detected**, **last card ID**
+**on rfid card scanned**, **last card ID**
 
 ```package
 unbdev-rfid=github:UNB-ECE/pxt-unbdev-rfid

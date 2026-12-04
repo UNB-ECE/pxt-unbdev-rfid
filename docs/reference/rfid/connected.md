@@ -1,4 +1,4 @@
-# Reader connected
+# Is the reader connected?
 
 Check whether the RC522 answers on SPI.
 
@@ -8,8 +8,7 @@ UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA).connected()
 
 ## Returns
 
-* **true** when the reader answers, **false** when it does not (**last
-  error** is then **reader not found**).
+* **true** when the reader answers, **false** when it does not (**last problem** is then **reader not found**).
 
 ## Usage notes
 
@@ -29,7 +28,7 @@ if (rfid.connected()) {
 
 ## See also
 
-**last error**
+**last problem**
 
 ```package
 unbdev-rfid=github:UNB-ECE/pxt-unbdev-rfid

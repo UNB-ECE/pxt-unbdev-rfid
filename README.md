@@ -1,8 +1,8 @@
 # pxt-unbdev-rfid
 
 Independently importable Microsoft MakeCode extension for the RC522 (NXP
-MFRC522) RFID reader on UNBdev.board. The reader connects to a **Click
-socket** (A or B), where the board's controller runs the SPI, or to the
+MFRC522) RFID reader on UNBdev.board. The reader connects to a **mikroBUS
+socket** (A or B, also called Click sockets), where the board's controller runs the SPI, or to the
 micro:bit's own SPI pins on the board's micro:bit I/O header (SCK = P13,
 MISO = P14, MOSI = P15) with its **SDA** (chip select) pin on a terminal.
 
@@ -10,7 +10,7 @@ This is a sensor extension, separate from the base
 [`pxt-unbdev-board`](https://github.com/UNB-ECE/pxt-unbdev-board) extension.
 Like the other UNBdev.board sensor extensions it depends on the board
 package, so importing it also installs that package and the project is
-micro:bit V2 only. The Click socket route uses that package's controller
+micro:bit V2 only. The mikroBUS socket route uses that package's controller
 transport.
 
 It reads the 4-byte unique ID of the MIFARE Classic 1K cards and fobs sold
@@ -31,15 +31,15 @@ dialog. The package declares:
 
 After import, the **UNBdev.board RFID** category provides:
 
-* **UNBdev.board RFID reader on Click A** — create an instance and a variable
-  called **rfid**; choose Click B or an I/O header option to match the wiring.
-* **card present**, **card ID** (for example `A1B2C3D4`), and **last card
+* **UNBdev.board RFID reader on mikroBUS A** — create an instance and a variable
+  called **rfid**; choose mikroBUS socket B or a micro:bit pins option to match the wiring.
+* **is a card on rfid?**, **card ID** (for example `A1B2C3D4`), and **last card
   ID**.
-* **card text** and **write ... to card** — read and store up to 48
+* **card text** and **write … to card on rfid** — read and store up to 48
   characters on the card.
-* **on card detected (cardId)** — run code once each time a card is placed
+* **on rfid card scanned (cardId)** — run code once each time a card is placed
   on the reader.
-* **reader connected** and **last error** — check the wiring.
+* **is rfid connected?** and **last problem** — check the wiring.
 
 A typical program:
 
@@ -57,9 +57,9 @@ unbdev-rfid=github:UNB-ECE/pxt-unbdev-rfid
 
 ## Hardware
 
-Click socket (recommended):
+mikroBUS socket (recommended):
 
-| RC522 pin | Click socket pin |
+| RC522 pin | mikroBUS socket pin |
 |---|---|
 | **SDA** | **CS** |
 | **SCK** / **MOSI** / **MISO** | **SCK** / **MOSI** / **MISO** |
@@ -100,11 +100,11 @@ CRC, ACK and card-text tests compile with `pxt test`. That only type-checks
 `test.ts`, so `npm run asserts` (also run in CI) executes its assertions in
 Node. Physical behavior remains pending:
 
-* **reader connected** on Click A, Click B and the I/O header;
+* **is rfid connected?** on mikroBUS socket A, mikroBUS socket B and the I/O header;
 * that the I/O header's SPI_EXT pins are P13, P14 and P15 on the board
   revision used;
 * reading the kit card and fob repeatedly, and the range;
-* **on card detected** firing once per tap;
+* **on rfid card scanned** firing once per tap;
 * card text written and read back, including text written by the Brilliant
   Labs blocks.
 

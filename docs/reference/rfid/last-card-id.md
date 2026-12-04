@@ -30,7 +30,7 @@ input.onButtonPressed(Button.AB, function () {
 
 ## See also
 
-**card ID**, **on card detected**
+**card ID**, **on rfid card scanned**
 
 ```package
 unbdev-rfid=github:UNB-ECE/pxt-unbdev-rfid

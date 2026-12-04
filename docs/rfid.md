@@ -10,7 +10,7 @@ read it back. Use it for door locks, attendance, or "tap to start".
   1K**, 4-byte ID).
 * Card text: up to **48 characters**, kept in the card's data blocks 8, 9 and
   10 and opened with the card's factory key.
-* Reported as **unsupported card**: cards with a 7-byte ID, such as many NFC
+* Reported as **card not supported**: cards with a 7-byte ID, such as many NFC
   stickers and phones.
 
 ## Connect the reader
@@ -19,13 +19,13 @@ The RC522 module has eight pins: **SDA, SCK, MOSI, MISO, IRQ, GND, RST,
 3.3V**. Connect it one of two ways, and choose the same one in the create
 block. Use female-to-female jumper wires.
 
-### Click socket (recommended)
+### mikroBUS socket (recommended)
 
-Wire the module to **Click socket A** (or B). The board's controller runs
+Wire the module to **mikroBUS A** (or B). The board's controller runs
 the SPI and resets the reader, the same way as the Brilliant Labs MFRC522
 Click blocks.
 
-| RC522 pin | Click socket pin |
+| RC522 pin | mikroBUS socket pin |
 |---|---|
 | **SDA** (chip select) | **CS** |
 | **SCK** | **SCK** |
@@ -73,19 +73,19 @@ with **SDA** on a screw terminal. This is faster, but uses more wires.
 Open the **UNBdev.board RFID** category and place the create block in **on
 start**:
 
-* **UNBdev.board RFID reader on Click A** — creates an instance and a
-  variable called **rfid**. Choose **Click B** or an **I/O header** option to
+* **UNBdev.board RFID reader on mikroBUS A** — creates an instance and a
+  variable called **rfid**. Choose **mikroBUS B** or an **I/O header** option to
   match your wiring.
-* **card present** — `true` while a card is on the reader.
+* **is a card on rfid?** — `true` while a card is on the reader.
 * **card ID** — the ID of the card on the reader, or an empty text when there
   is none.
 * **last card ID** — the ID of the last card read, kept after it is removed.
 * **card text** — the text stored on the card on the reader.
-* **write ... to card** — waits for a card, then stores up to 48 characters
+* **write … to card on rfid** — waits for a card, then stores up to 48 characters
   on it.
-* **on card detected (cardId)** — runs once each time a card is placed on the
+* **on rfid card scanned (cardId)** — runs once each time a card is placed on the
   reader. Drag **cardId** out of the block to use the ID.
-* **reader connected** and **last error** — check the wiring.
+* **is rfid connected?** and **last problem** — check the wiring.
 
 Show each card's ID when it is tapped:
 
@@ -144,22 +144,22 @@ rfid.onCardDetected(function (cardId) {
 
 ## How it works
 
-* The first block that uses the reader sets up SPI (on a Click socket it
+* The first block that uses the reader sets up SPI (on a mikroBUS socket it
   also pulses **RST**), resets the chip, checks its version register, and
   switches the antenna on.
 * A scan sends a wake-up command; any card in range answers. The extension
   then asks for the card's ID, checks its check byte, and formats it as
   hexadecimal.
-* **card text** and **write ... to card** select the card, log in to its
+* **card text** and **write … to card on rfid** select the card, log in to its
   sector 2 with the factory key `FF FF FF FF FF FF`, and read or write blocks
   8, 9 and 10 (16 characters each). Every answer from the card is checked
   with its CRC. Block 11, which holds the sector's keys, is never written.
-* **on card detected** scans every 200 ms in the background. The event runs
+* **on rfid card scanned** scans every 200 ms in the background. The event runs
   once when a card arrives (or a different card is swapped in); the card
   counts as removed after two empty scans.
 * If the reader is not found, the next scan tries to set it up again, so the
   reader can be plugged in after the program starts.
-* On a Click socket every register access is a command to the board's
+* On a mikroBUS socket every register access is a command to the board's
   controller, so it is slower: a scan takes a fraction of a second, reading
   text about a second, and writing text about two seconds.
 
@@ -167,11 +167,11 @@ rfid.onCardDetected(function (cardId) {
 
 | Last error | Meaning | Check |
 |---|---|---|
-| **none** | The scan worked (with or without a card). | |
+| **no problem** | The scan worked (with or without a card). | |
 | **reader not found** | The chip did not answer on SPI. | The wiring, **3.3V** and **GND**; the create block matches the socket or SDA pin. On the I/O header, **RST** on 3.3V. |
-| **timeout** | The chip stopped answering part-way through. | A loose wire. |
-| **invalid data** | The card's answer was garbled, two cards were on the reader, or the card moved during a text read or write. | Hold one card flat and still on the reader. |
-| **unsupported card** | The card has a 7-byte ID. | Use the kit's white card or blue fob. |
+| **no answer** | The chip stopped answering part-way through. | A loose wire. |
+| **bad read** | The card's answer was garbled, two cards were on the reader, or the card moved during a text read or write. | Hold one card flat and still on the reader. |
+| **card not supported** | The card has a 7-byte ID. | Use the kit's white card or blue fob. |
 | **card locked** | The card's key is not the factory key, so its text cannot be read or written. | Use another card. Card IDs still work. |
 
 Check the wiring before anything else:
@@ -189,25 +189,25 @@ if (rfid.connected()) {
 
 | Symptom | Check |
 |---|---|
-| **reader connected** is false | Wiring (see *Errors*); the reader is on **3.3V**, not 5V; the create block names the right socket. |
+| **is rfid connected?** is false | Wiring (see *Errors*); the reader is on **3.3V**, not 5V; the create block names the right socket. |
 | Connected, but no card is ever found | Hold the card flat and within about 3 cm, away from metal. |
 | The same card fires the event over and over | The card is at the edge of the range; hold it closer and still. |
-| **write ... to card** never finishes | It waits for a card: tap one. |
-| **card text** is empty | Nothing was written yet, or see **last error**. |
-| **unsupported card** | The card has a 7-byte ID; use a kit card. |
+| **write … to card on rfid** never finishes | It waits for a card: tap one. |
+| **card text** is empty | Nothing was written yet, or see **last problem**. |
+| **card not supported** | The card has a 7-byte ID; use a kit card. |
 
 ## Provenance
 
 Written for UNB-ECE. The register settings, commands and timing follow the NXP
 MFRC522 datasheet, the ISO/IEC 14443-3 card protocol and the MIFARE Classic
-datasheet. The Click socket route sends the same controller commands as the
+datasheet. The mikroBUS socket route sends the same controller commands as the
 Brilliant Labs MFRC522 Click driver (SPI mode 0, chip select on **CS**, a
 reset pulse on **RST**, register writes as one SPI buffer and reads as a
 chip-select transfer), and the card text uses the same blocks, key and space
 padding, so cards are interchangeable between the two. The I/O header wiring
 follows the UNB Dev Board Student Guide (Rev 5.2). The extension adds:
 
-* a choice of Click socket or micro:bit SPI;
+* a choice of mikroBUS socket or micro:bit SPI;
 * automatic set-up and retry, so the reader can be plugged in late;
 * a card ID as text, a card-present check, and a once-per-tap event;
 * CRC checks on every card answer, computed on the micro:bit;
@@ -224,14 +224,14 @@ and `scripts/run-asserts.cjs` executes their assertions in Node; CI runs both.
 Physical behavior remains **pending** and must be recorded before this module
 is described as a supported reader:
 
-* **reader connected** on Click A, Click B and the I/O header, with the
+* **is rfid connected?** on mikroBUS socket A, mikroBUS socket B and the I/O header, with the
   reader wired and unplugged;
 * that the I/O header's SPI_EXT pins are the micro:bit's P13, P14 and P15 on
   the board revision used (Rev 4.1 and Rev 5.2);
 * the IDs of the kit card and fob, read repeatedly, and the reading range;
-* **on card detected** firing once per tap, and for a card swapped in;
+* **on rfid card scanned** firing once per tap, and for a card swapped in;
 * text written and read back, including text written by the Brilliant Labs
-  blocks, and the time each takes on a Click socket;
+  blocks, and the time each takes on a mikroBUS socket;
 * the board revision, RC522 module, and micro:bit version used.
 
 Until that record exists, treat the examples as API documentation, not a

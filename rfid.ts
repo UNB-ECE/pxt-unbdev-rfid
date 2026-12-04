@@ -25,35 +25,35 @@
  */
 //% color=#3949AB icon="" block="UNBdev.board RFID"
 //% weight=320
-//% groups='["Read", "Card text", "Events", "Diagnostics"]'
+//% groups='["Read", "Card text", "Events", "Check"]'
 namespace UNBdevRFID {
     /** Where the reader is connected. */
     export enum Connection {
-        //% block="Click A"
+        //% block="mikroBUS A"
         ClickA = 101,
-        //% block="Click B"
+        //% block="mikroBUS B"
         ClickB = 102,
-        //% block="I/O header, SDA on P8"
+        //% block="micro:bit pins (SDA on P8)"
         P8 = 8,
-        //% block="I/O header, SDA on P2"
+        //% block="micro:bit pins (SDA on P2)"
         P2 = 2,
-        //% block="I/O header, SDA on P1"
+        //% block="micro:bit pins (SDA on P1)"
         P1 = 1,
-        //% block="I/O header, SDA on P0"
+        //% block="micro:bit pins (SDA on P0)"
         P0 = 0
     }
 
     /** Problem with the newest scan. */
     export enum ErrorCode {
-        //% block="none"
+        //% block="no problem"
         None = 0,
         //% block="reader not found"
         NotPresent = 1,
-        //% block="timeout"
+        //% block="no answer"
         Timeout = 2,
-        //% block="invalid data"
+        //% block="bad read"
         InvalidData = 3,
-        //% block="unsupported card"
+        //% block="card not supported"
         UnsupportedCard = 4,
         //% block="card locked"
         CardLocked = 5
@@ -277,7 +277,7 @@ namespace UNBdevRFID {
 
         /** Check whether a card is on the reader. */
         //% blockId=unbdev_rfid_card_present
-        //% block="$this card present"
+        //% block="is a card on $this?"
         //% this.shadow=variables_get this.defl=rfid
         //% group="Read"
         //% weight=90
@@ -308,7 +308,7 @@ namespace UNBdevRFID {
         // start", so the handler would be registered on a variable that is
         // still null.
         //% blockId=unbdev_rfid_on_card
-        //% block="on $this card detected"
+        //% block="on $this card scanned"
         //% this.shadow=variables_get this.defl=rfid
         //% draggableParameters="reporter"
         //% afterOnStart=true
@@ -368,7 +368,7 @@ namespace UNBdevRFID {
          * @param text the text to store, eg: "hello"
          */
         //% blockId=unbdev_rfid_write_text
-        //% block="$this write $text to card"
+        //% block="write $text to card on $this"
         //% this.shadow=variables_get this.defl=rfid
         //% text.defl="hello"
         //% group="Card text"
@@ -397,9 +397,9 @@ namespace UNBdevRFID {
 
         /** Check whether the reader answers on SPI. */
         //% blockId=unbdev_rfid_connected
-        //% block="$this reader connected"
+        //% block="is $this connected?"
         //% this.shadow=variables_get this.defl=rfid
-        //% group="Diagnostics"
+        //% group="Check"
         //% weight=40
         //% help=github:unbdev-rfid/docs/reference/rfid/connected
         connected(): boolean {
@@ -412,9 +412,9 @@ namespace UNBdevRFID {
 
         /** The problem with the newest scan, or none. */
         //% blockId=unbdev_rfid_last_error
-        //% block="$this last error"
+        //% block="$this last problem"
         //% this.shadow=variables_get this.defl=rfid
-        //% group="Diagnostics"
+        //% group="Check"
         //% weight=35
         //% help=github:unbdev-rfid/docs/reference/rfid/last-error
         lastError(): ErrorCode {

@@ -1,4 +1,4 @@
-# Last error
+# Last problem
 
 Find out whether the newest scan worked.
 
@@ -8,12 +8,12 @@ UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA).lastError()
 
 ## Returns
 
-* **none** — the scan worked, with or without a card.
+* **no problem** — the scan worked, with or without a card.
 * **reader not found** — the chip did not answer: check the wiring.
-* **timeout** — the chip stopped answering part-way: check for a loose wire.
-* **invalid data** — the card's answer was garbled, or two cards were on the
+* **no answer** — the chip stopped answering part-way: check for a loose wire.
+* **bad read** — the card's answer was garbled, or two cards were on the
   reader.
-* **unsupported card** — the card has a 7-byte ID.
+* **card not supported** — the card has a 7-byte ID.
 * **card locked** — the card's key is not the factory key, so its text
   cannot be read or written.
 
@@ -36,7 +36,7 @@ basic.forever(function () {
 
 ## See also
 
-**reader connected**, **card ID**
+**is rfid connected?**, **card ID**
 
 ```package
 unbdev-rfid=github:UNB-ECE/pxt-unbdev-rfid
