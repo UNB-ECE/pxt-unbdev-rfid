@@ -29,8 +29,8 @@ Click blocks.
 |---|---|
 | **SDA** (chip select) | **CS** |
 | **SCK** | **SCK** |
-| **MOSI** | **MOSI** |
-| **MISO** | **MISO** |
+| **MOSI** | **SDI** |
+| **MISO** | **SDO** |
 | **IRQ** | not connected |
 | **GND** | **GND** |
 | **RST** | **RST** |

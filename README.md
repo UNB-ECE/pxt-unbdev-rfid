@@ -62,7 +62,7 @@ mikroBUS socket (recommended):
 | RC522 pin | mikroBUS socket pin |
 |---|---|
 | **SDA** | **CS** |
-| **SCK** / **MOSI** / **MISO** | **SCK** / **MOSI** / **MISO** |
+| **SCK** / **MOSI** / **MISO** | **SCK** / **SDI** / **SDO** |
 | **RST** | **RST** |
 | **3.3V** / **GND** | **3.3V** / **GND** |
 | **IRQ** | not connected |
