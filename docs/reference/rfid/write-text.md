@@ -16,7 +16,8 @@ UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA).writeText("hello")
 * The block **waits** until a card is on the reader, then writes. Your
   program does not continue until a card is tapped.
 * Hold the card still until it finishes: on a mikroBUS socket the write takes
-  about two seconds.
+  about two seconds. A failed write is tried up to three times; if the card
+  is taken away, **last problem** is **card moved**.
 * Check **last problem** afterwards: **no problem** means the text was stored.
 * Only data blocks 8, 9 and 10 are written. The blocks that hold the card's
   keys are never touched, so the card cannot be locked by this block.

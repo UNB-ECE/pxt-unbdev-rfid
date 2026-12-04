@@ -88,6 +88,34 @@ control.assert(UNBdevRFID.bytesToText(UNBdevRFID.textToBytes("hello world")) == 
 control.assert(UNBdevRFID.bytesToText([65, 32, 66, 0, 0, 32]) == "A B", "RFID text trims padding only at the end")
 control.assert(UNBdevRFID.bytesToText([32, 32]) == "", "RFID blank card text")
 
+// ErrorReg after a command: collision means two cards; other errors are a
+// bad read, or a refused login while authenticating.
+control.assert(UNBdevRFID.errorForErrorReg(0x00, false) == UNBdevRFID.ErrorCode.None, "RFID no ErrorReg bits")
+control.assert(UNBdevRFID.errorForErrorReg(0x04, false) == UNBdevRFID.ErrorCode.None, "RFID CRC bit is checked in software")
+control.assert(UNBdevRFID.errorForErrorReg(0x08, false) == UNBdevRFID.ErrorCode.TwoCards, "RFID collision is two cards")
+control.assert(UNBdevRFID.errorForErrorReg(0x02, false) == UNBdevRFID.ErrorCode.InvalidData, "RFID parity is a bad read")
+control.assert(UNBdevRFID.errorForErrorReg(0x0a, false) == UNBdevRFID.ErrorCode.TwoCards, "RFID collision wins")
+control.assert(UNBdevRFID.errorForErrorReg(0x08, true) == UNBdevRFID.ErrorCode.CardLocked, "RFID refused login")
+
+// Rescan before a retry: gone or swapped means the card moved.
+control.assert(UNBdevRFID.errorAfterRescan("", "7A5FB2A5", UNBdevRFID.ErrorCode.None) == UNBdevRFID.ErrorCode.CardMoved,
+    "RFID card gone is card moved")
+control.assert(UNBdevRFID.errorAfterRescan("2445D23E", "7A5FB2A5", UNBdevRFID.ErrorCode.None) == UNBdevRFID.ErrorCode.CardMoved,
+    "RFID other card is card moved")
+control.assert(UNBdevRFID.errorAfterRescan("7A5FB2A5", "7A5FB2A5", UNBdevRFID.ErrorCode.None) == UNBdevRFID.ErrorCode.None,
+    "RFID same card can retry")
+control.assert(UNBdevRFID.errorAfterRescan("", "7A5FB2A5", UNBdevRFID.ErrorCode.TwoCards) == UNBdevRFID.ErrorCode.TwoCards,
+    "RFID rescan problem is kept")
+
+// Retry only when trying again can help.
+control.assert(UNBdevRFID.worthRetrying(UNBdevRFID.ErrorCode.InvalidData), "RFID retry bad read")
+control.assert(UNBdevRFID.worthRetrying(UNBdevRFID.ErrorCode.CardLocked), "RFID retry refused login")
+control.assert(UNBdevRFID.worthRetrying(UNBdevRFID.ErrorCode.Timeout), "RFID retry reader timeout")
+control.assert(!UNBdevRFID.worthRetrying(UNBdevRFID.ErrorCode.UnsupportedCard), "RFID no retry unsupported card")
+control.assert(!UNBdevRFID.worthRetrying(UNBdevRFID.ErrorCode.NotPresent), "RFID no retry missing reader")
+control.assert(!UNBdevRFID.worthRetrying(UNBdevRFID.ErrorCode.None), "RFID no retry without a problem")
+control.assert(UNBdevRFID.CARD_ATTEMPTS == 3, "RFID three tries")
+
 // Compile the public API without performing hardware I/O.
 if (false) {
     const rfid = UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA)

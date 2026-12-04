@@ -49,14 +49,18 @@ namespace UNBdevRFID {
         None = 0,
         //% block="reader not found"
         NotPresent = 1,
-        //% block="no answer"
+        //% block="reader stopped answering"
         Timeout = 2,
         //% block="bad read"
         InvalidData = 3,
         //% block="card not supported"
         UnsupportedCard = 4,
         //% block="card locked"
-        CardLocked = 5
+        CardLocked = 5,
+        //% block="card moved"
+        CardMoved = 6,
+        //% block="two cards at once"
+        TwoCards = 7
     }
 
     // MFRC522 registers (datasheet section 9).
@@ -109,6 +113,41 @@ namespace UNBdevRFID {
     const POLL_INTERVAL_MS = 200
     /** Empty scans in a row before a card counts as removed. */
     export const MISSES_TO_REMOVE = 2
+    /** Tries for a card text read or write before giving up. */
+    export const CARD_ATTEMPTS = 3
+    const RETRY_PAUSE_MS = 50
+
+    /**
+     * The problem an ErrorReg value means after a command. Collision (bit 3)
+     * means two cards answered at once; overflow, parity or protocol errors
+     * mean a bad read, or a refused login during authentication.
+     */
+    //% blockHidden=true
+    export function errorForErrorReg(value: number, authenticating: boolean): ErrorCode {
+        if ((value & 0x1b) == 0) return ErrorCode.None
+        if (authenticating) return ErrorCode.CardLocked
+        if (value & 0x08) return ErrorCode.TwoCards
+        return ErrorCode.InvalidData
+    }
+
+    /**
+     * Before a retry the card is scanned again. The problem that scan means:
+     * no card (and no other problem) or a different card means the card
+     * moved; the same card means none, so the retry can go ahead.
+     */
+    //% blockHidden=true
+    export function errorAfterRescan(id: string, firstId: string, scanError: ErrorCode): ErrorCode {
+        if (id == "") return scanError == ErrorCode.None ? ErrorCode.CardMoved : scanError
+        if (id != firstId) return ErrorCode.CardMoved
+        return ErrorCode.None
+    }
+
+    /** True when trying the same card again can help. */
+    //% blockHidden=true
+    export function worthRetrying(error: ErrorCode): boolean {
+        return error != ErrorCode.None && error != ErrorCode.UnsupportedCard
+            && error != ErrorCode.NotPresent
+    }
 
     /** True when the reader is on a Click socket. */
     //% blockHidden=true
@@ -344,18 +383,10 @@ namespace UNBdevRFID {
         readText(): string {
             this.lock()
             let text = ""
-            if (this.scan() != "" && this.openSector()) {
-                let bytes: number[] = []
-                for (const block of TEXT_BLOCKS) {
-                    const data = this.readBlock(block)
-                    if (!data) {
-                        bytes = null
-                        break
-                    }
-                    bytes = bytes.concat(data)
-                }
-                if (bytes) text = bytesToText(bytes)
-                this.closeSector()
+            const id = this.scan()
+            if (id != "") {
+                const result = this.textOperation(id, null)
+                if (result != null) text = result
             }
             this.unlock()
             return text
@@ -380,13 +411,7 @@ namespace UNBdevRFID {
                 this.lock()
                 const id = this.scan()
                 if (id != "" || this.error != ErrorCode.None) {
-                    if (id != "" && this.openSector()) {
-                        for (let b = 0; b < TEXT_BLOCKS.length; b++) {
-                            const chunk = bytes.slice(b * BLOCK_SIZE, (b + 1) * BLOCK_SIZE)
-                            if (!this.writeBlock(TEXT_BLOCKS[b], chunk)) break
-                        }
-                        this.closeSector()
-                    }
+                    if (id != "") this.textOperation(id, bytes)
                     this.unlock()
                     return
                 }
@@ -444,6 +469,54 @@ namespace UNBdevRFID {
             }
             if (id != "") this.lastId = id
             return id
+        }
+
+        // Read the card text (bytes null) or write it (the 48 bytes), trying
+        // up to CARD_ATTEMPTS times so a small wobble does not fail. Before
+        // each retry the card is scanned again: if it has gone, or another
+        // card is there, the problem is CardMoved. Returns the text read ("" for
+        // a write), or null with the problem in lastError. Call with the lock
+        // held, after scan() found the card firstId.
+        private textOperation(firstId: string, bytes: number[]): string {
+            for (let attempt = 0; attempt < CARD_ATTEMPTS; attempt++) {
+                if (attempt > 0) {
+                    if (this.error == ErrorCode.None) this.error = ErrorCode.InvalidData
+                    if (!worthRetrying(this.error)) return null
+                    basic.pause(RETRY_PAUSE_MS)
+                    const id = this.scan()
+                    const problem = errorAfterRescan(id, firstId, this.error)
+                    if (problem != ErrorCode.None) {
+                        this.error = problem
+                        return null
+                    }
+                }
+                this.error = ErrorCode.None
+                let result: string = null
+                if (this.openSector()) {
+                    result = bytes ? this.writeTextBlocks(bytes) : this.readTextBlocks()
+                }
+                this.closeSector()
+                if (result != null) return result
+            }
+            return null
+        }
+
+        private readTextBlocks(): string {
+            let all: number[] = []
+            for (const block of TEXT_BLOCKS) {
+                const data = this.readBlock(block)
+                if (!data) return null
+                all = all.concat(data)
+            }
+            return bytesToText(all)
+        }
+
+        private writeTextBlocks(bytes: number[]): string {
+            for (let b = 0; b < TEXT_BLOCKS.length; b++) {
+                const chunk = bytes.slice(b * BLOCK_SIZE, (b + 1) * BLOCK_SIZE)
+                if (!this.writeBlock(TEXT_BLOCKS[b], chunk)) return null
+            }
+            return ""
         }
 
         private wakeUp(): boolean {
@@ -576,8 +649,9 @@ namespace UNBdevRFID {
             }
             if (command == CMD_TRANSCEIVE) this.writeRegister(BIT_FRAMING_REG, bitFraming)
 
-            if (this.readRegister(ERROR_REG) & 0x1b) {  // overflow, collision, parity, protocol
-                this.error = command == CMD_MF_AUTHENT ? ErrorCode.CardLocked : ErrorCode.InvalidData
+            const problem = errorForErrorReg(this.readRegister(ERROR_REG), command == CMD_MF_AUTHENT)
+            if (problem != ErrorCode.None) {
+                this.error = problem
                 return null
             }
             return this.readFifo(this.readRegister(FIFO_LEVEL_REG) & 0x7f)

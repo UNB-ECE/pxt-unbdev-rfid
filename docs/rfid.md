@@ -157,6 +157,10 @@ rfid.onCardDetected(function (cardId) {
 * **on rfid card scanned** scans every 200 ms in the background. The event runs
   once when a card arrives (or a different card is swapped in); the card
   counts as removed after two empty scans.
+* A text read or write that fails is tried up to **three times** while the
+  card stays on the reader, so a small wobble does not spoil it. Before each
+  retry the card is scanned again: if it has gone, or a different card is
+  there, the problem is **card moved**.
 * If the reader is not found, the next scan tries to set it up again, so the
   reader can be plugged in after the program starts.
 * On a mikroBUS socket every register access is a command to the board's
@@ -165,14 +169,16 @@ rfid.onCardDetected(function (cardId) {
 
 ## Errors
 
-| Last error | Meaning | Check |
+| Last problem | Meaning | Check |
 |---|---|---|
 | **no problem** | The scan worked (with or without a card). | |
 | **reader not found** | The chip did not answer on SPI. | The wiring, **3.3V** and **GND**; the create block matches the socket or SDA pin. On the I/O header, **RST** on 3.3V. |
-| **no answer** | The chip stopped answering part-way through. | A loose wire. |
-| **bad read** | The card's answer was garbled, two cards were on the reader, or the card moved during a text read or write. | Hold one card flat and still on the reader. |
+| **reader stopped answering** | The chip stopped answering part-way through. | A loose wire. |
+| **bad read** | The card's answer was garbled three times in a row. | Hold the card flat and still, closer to the reader. |
 | **card not supported** | The card has a 7-byte ID. | Use the kit's white card or blue fob. |
-| **card locked** | The card's key is not the factory key, so its text cannot be read or written. | Use another card. Card IDs still work. |
+| **card locked** | The card is still on the reader but refused the factory key three times, so its text cannot be read or written. | Use another card. Card IDs still work. |
+| **card moved** | The card left the reader, or another card replaced it, before a text read or write finished. | Hold the card still until the tick or the text appears. |
+| **two cards at once** | Two cards answered together. | Keep only one card near the reader. |
 
 Check the wiring before anything else:
 
@@ -194,6 +200,7 @@ if (rfid.connected()) {
 | The same card fires the event over and over | The card is at the edge of the range; hold it closer and still. |
 | **write … to card on rfid** never finishes | It waits for a card: tap one. |
 | **card text** is empty | Nothing was written yet, or see **last problem**. |
+| **card moved** or **bad read** when writing | Hold the card flat and still for about two seconds, until the tick appears. |
 | **card not supported** | The card has a 7-byte ID; use a kit card. |
 
 ## Provenance
@@ -211,8 +218,11 @@ follows the UNB Dev Board Student Guide (Rev 5.2). The extension adds:
 * automatic set-up and retry, so the reader can be plugged in late;
 * a card ID as text, a card-present check, and a once-per-tap event;
 * CRC checks on every card answer, computed on the micro:bit;
-* error codes for a missing reader, a timeout, a garbled answer, an
-  unsupported card, and a locked card.
+* up to three tries for a text read or write while the card stays on the
+  reader;
+* plain problem names for a missing reader, a reader that stopped answering,
+  a garbled answer, an unsupported card, a locked card, a card that moved,
+  and two cards at once.
 
 ## Verification status
 
@@ -221,18 +231,32 @@ The block and TypeScript APIs compile against the micro:bit MakeCode target
 projects to micro:bit V2. `pxt test` compiles the pure routing, SPI frame,
 detection, check-byte, hex, UID, CRC, ACK and card-text tests in `test.ts`,
 and `scripts/run-asserts.cjs` executes their assertions in Node; CI runs both.
-Physical behavior remains **pending** and must be recorded before this module
-is described as a supported reader:
 
-* **is rfid connected?** on mikroBUS socket A, mikroBUS socket B and the I/O header, with the
-  reader wired and unplugged;
+### Hardware test record
+
+**2026-12-04, green Rev 4.1 board, RC522 on mikroBUS socket A** (wired SDA→CS,
+SCK→SCK, MOSI→SDI, MISO→SDO, RST→RST, 3.3V→3.3V, GND→GND), extension commit
+`2dc5d2c` (before the automatic retries):
+
+* **is rfid connected?** was true.
+* Two kit cards read as **7A5FB2A5** and **2445D23E**, the same ID on every
+  tap, and **on rfid card scanned** fired for each tap.
+* **write … to card on rfid** followed by **card text** read back **hello**
+  three times.
+* Three writes failed while a card was moved, or with both cards near the
+  reader. Those failures led to the automatic retries and the **card moved**
+  and **two cards at once** problems, which have not been tested on hardware
+  yet.
+
+Still **pending**:
+
+* the automatic retries and the new problem names;
+* **is rfid connected?** on mikroBUS socket B and the I/O header, and with
+  the reader unplugged;
 * that the I/O header's SPI_EXT pins are the micro:bit's P13, P14 and P15 on
   the board revision used (Rev 4.1 and Rev 5.2);
-* the IDs of the kit card and fob, read repeatedly, and the reading range;
-* **on rfid card scanned** firing once per tap, and for a card swapped in;
-* text written and read back, including text written by the Brilliant Labs
-  blocks, and the time each takes on a mikroBUS socket;
-* the board revision, RC522 module, and micro:bit version used.
-
-Until that record exists, treat the examples as API documentation, not a
-hardware validation claim.
+* the reading range, and the event firing exactly once per tap and for a
+  card swapped in;
+* text written by the Brilliant Labs blocks, and how long a read and a write
+  take on a mikroBUS socket;
+* the black Rev 5.2 board.

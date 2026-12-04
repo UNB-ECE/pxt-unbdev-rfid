@@ -18,7 +18,8 @@ UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA).readText()
   Brilliant Labs MFRC522 Click blocks) reads back here.
 * A card whose key was changed gives **last problem** **card locked**.
 * Hold the card still until the text appears: on a mikroBUS socket the read
-  takes about a second.
+  takes about a second. A failed read is tried up to three times; if the card
+  is taken away, **last problem** is **card moved**.
 
 ## Example
 

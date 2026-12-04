@@ -98,17 +98,13 @@ npm run asserts          # run the test.ts assertions in Node
 The extension and its routing, SPI frame, detection, check-byte, hex, UID,
 CRC, ACK and card-text tests compile with `pxt test`. That only type-checks
 `test.ts`, so `npm run asserts` (also run in CI) executes its assertions in
-Node. Physical behavior remains pending:
+Node.
 
-* **is rfid connected?** on mikroBUS socket A, mikroBUS socket B and the I/O header;
-* that the I/O header's SPI_EXT pins are P13, P14 and P15 on the board
-  revision used;
-* reading the kit card and fob repeatedly, and the range;
-* **on rfid card scanned** firing once per tap;
-* card text written and read back, including text written by the Brilliant
-  Labs blocks.
-
-Treat the examples as API documentation, not a hardware validation claim.
+Tested on hardware on 2026-12-04 with a green Rev 4.1 board and the reader on
+mikroBUS socket A: the reader connected, two kit cards gave the same ID on
+every tap, and text was written and read back. The automatic retries added
+after that test, mikroBUS socket B, the I/O header route and the Rev 5.2 board
+are still pending; see the [hardware test record](docs/rfid.md#hardware-test-record).
 
 ## License
 
