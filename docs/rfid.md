@@ -100,8 +100,7 @@ rfid.onCardDetected(function (cardId) {
 ## Example: card lock
 
 Only one card opens the "door". Tap your card once and write down its ID from
-the screen, then put it in place of `A1B2C3D4`. No buttons are used, so it
-works the same on the green Rev 4.1 and the black Rev 5.2 board.
+the screen, then put it in place of `A1B2C3D4`.
 
 ```typescript
 let rfid = UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA)
@@ -123,8 +122,7 @@ rfid.onCardDetected(function (cardId) {
 ## Example: name badge
 
 Press **A+B**, then tap a card to store a name on it. Tap the card again
-later to show the name. A+B is used because buttons A and B are swapped on
-the green Rev 4.1 board.
+later to show the name.
 
 ```blocks
 let rfid = UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA)
