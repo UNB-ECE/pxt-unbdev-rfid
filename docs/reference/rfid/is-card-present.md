@@ -3,7 +3,7 @@
 Check whether a card is on the reader.
 
 ```sig
-UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA).cardPresent()
+UNBdevRFID.createReader(UNBdevRFID.Connection.MikroBusA).isCardPresent()
 ```
 
 ## Returns
@@ -19,9 +19,9 @@ there. Hold the card flat, within about 3 cm.
 ## Example
 
 ```blocks
-let rfid = UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA)
+let rfidReader = UNBdevRFID.createReader(UNBdevRFID.Connection.MikroBusA)
 basic.forever(function () {
-    if (rfid.cardPresent()) {
+    if (rfidReader.isCardPresent()) {
         basic.showIcon(IconNames.Yes)
     } else {
         basic.clearScreen()
@@ -32,7 +32,7 @@ basic.forever(function () {
 
 ## See also
 
-**card ID**, **on rfid card scanned**
+**card ID**, **on rfidReader card scanned**
 
 ```package
 unbdev-rfid=github:UNB-ECE/pxt-unbdev-rfid

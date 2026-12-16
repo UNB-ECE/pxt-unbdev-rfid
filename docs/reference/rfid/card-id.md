@@ -3,7 +3,7 @@
 Read the ID of the card on the reader.
 
 ```sig
-UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA).cardId()
+UNBdevRFID.createReader(UNBdevRFID.Connection.MikroBusA).cardId()
 ```
 
 ## Returns
@@ -20,9 +20,9 @@ ID give an empty text and **last problem** **card not supported**.
 ## Example
 
 ```blocks
-let rfid = UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA)
+let rfidReader = UNBdevRFID.createReader(UNBdevRFID.Connection.MikroBusA)
 basic.forever(function () {
-    let id = rfid.cardId()
+    let id = rfidReader.cardId()
     if (id != "") {
         basic.showString(id)
     }
@@ -32,7 +32,7 @@ basic.forever(function () {
 
 ## See also
 
-**on rfid card scanned**, **last card ID**
+**on rfidReader card scanned**, **last card ID**
 
 ```package
 unbdev-rfid=github:UNB-ECE/pxt-unbdev-rfid

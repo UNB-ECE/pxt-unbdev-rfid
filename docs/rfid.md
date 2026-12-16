@@ -74,24 +74,25 @@ Open the **UNBdev.board RFID** category and place the create block in **on
 start**:
 
 * **UNBdev.board RFID reader on mikroBUS A** — creates an instance and a
-  variable called **rfid**. Choose **mikroBUS B** or an **I/O header** option to
+  variable called **rfidReader**. Choose **mikroBUS B** or an **I/O header** option to
   match your wiring.
-* **is a card on rfid?** — `true` while a card is on the reader.
+* **is a card on rfidReader?** — `true` while a card is on the reader.
 * **card ID** — the ID of the card on the reader, or an empty text when there
   is none.
 * **last card ID** — the ID of the last card read, kept after it is removed.
 * **card text** — the text stored on the card on the reader.
-* **write … to card on rfid** — waits for a card, then stores up to 48 characters
+* **write … to card on rfidReader** — waits for a card, then stores up to 48 characters
   on it.
-* **on rfid card scanned (cardId)** — runs once each time a card is placed on the
+* **on rfidReader card scanned (cardId)** — runs once each time a card is placed on the
   reader. Drag **cardId** out of the block to use the ID.
-* **is rfid connected?** and **last problem** — check the wiring.
+* **is rfidReader connected?** and **last problem** — check the wiring.
+* **problem** — a problem value (such as **no problem**) to compare with **last problem**.
 
 Show each card's ID when it is tapped:
 
 ```blocks
-let rfid = UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA)
-rfid.onCardDetected(function (cardId) {
+let rfidReader = UNBdevRFID.createReader(UNBdevRFID.Connection.MikroBusA)
+rfidReader.onCardScanned(function (cardId) {
     music.playTone(Note.C5, music.beat(BeatFraction.Eighth))
     basic.showString(cardId)
 })
@@ -103,9 +104,9 @@ Only one card opens the "door". Tap your card once and write down its ID from
 the screen, then put it in place of `A1B2C3D4`.
 
 ```typescript
-let rfid = UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA)
+let rfidReader = UNBdevRFID.createReader(UNBdevRFID.Connection.MikroBusA)
 let allowed = "A1B2C3D4"
-rfid.onCardDetected(function (cardId) {
+rfidReader.onCardScanned(function (cardId) {
     if (cardId == allowed) {
         basic.showIcon(IconNames.Yes)
         music.playTone(Note.C5, music.beat(BeatFraction.Eighth))
@@ -125,18 +126,18 @@ Press **A+B**, then tap a card to store a name on it. Tap the card again
 later to show the name.
 
 ```blocks
-let rfid = UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA)
+let rfidReader = UNBdevRFID.createReader(UNBdevRFID.Connection.MikroBusA)
 input.onButtonPressed(Button.AB, function () {
     basic.showString("TAP")
-    rfid.writeText("Alex")
-    if (rfid.lastError() == UNBdevRFID.ErrorCode.None) {
+    rfidReader.writeText("Alex")
+    if (rfidReader.lastProblem() == UNBdevRFID.Problem.None) {
         basic.showIcon(IconNames.Yes)
     } else {
         basic.showIcon(IconNames.No)
     }
 })
-rfid.onCardDetected(function (cardId) {
-    basic.showString(rfid.readText())
+rfidReader.onCardScanned(function (cardId) {
+    basic.showString(rfidReader.cardText())
 })
 ```
 
@@ -148,11 +149,11 @@ rfid.onCardDetected(function (cardId) {
 * A scan sends a wake-up command; any card in range answers. The extension
   then asks for the card's ID, checks its check byte, and formats it as
   hexadecimal.
-* **card text** and **write … to card on rfid** select the card, log in to its
+* **card text** and **write … to card on rfidReader** select the card, log in to its
   sector 2 with the factory key `FF FF FF FF FF FF`, and read or write blocks
   8, 9 and 10 (16 characters each). Every answer from the card is checked
   with its CRC. Block 11, which holds the sector's keys, is never written.
-* **on rfid card scanned** scans every 200 ms in the background. The event runs
+* **on rfidReader card scanned** scans every 200 ms in the background. The event runs
   once when a card arrives (or a different card is swapped in); the card
   counts as removed after two empty scans.
 * A text read or write that fails is tried up to **three times** while the
@@ -165,14 +166,14 @@ rfid.onCardDetected(function (cardId) {
   controller, so it is slower: a scan takes a fraction of a second, reading
   text about a second, and writing text about two seconds.
 
-## Errors
+## Problems
 
 | Last problem | Meaning | Check |
 |---|---|---|
 | **no problem** | The scan worked (with or without a card). | |
 | **reader not found** | The chip did not answer on SPI. | The wiring, **3.3V** and **GND**; the create block matches the socket or SDA pin. On the I/O header, **RST** on 3.3V. |
-| **reader stopped answering** | The chip stopped answering part-way through. | A loose wire. |
-| **bad read** | The card's answer was garbled three times in a row. | Hold the card flat and still, closer to the reader. |
+| **reader not answering** | The chip stopped answering part-way through. | A loose wire. |
+| **bad reading** | The card's answer was garbled three times in a row. | Hold the card flat and still, closer to the reader. |
 | **card not supported** | The card has a 7-byte ID. | Use the kit's white card or blue fob. |
 | **card locked** | The card is still on the reader but refused the factory key three times, so its text cannot be read or written. | Use another card. Card IDs still work. |
 | **card moved** | The card left the reader, or another card replaced it, before a text read or write finished. | Hold the card still until the tick or the text appears. |
@@ -181,8 +182,8 @@ rfid.onCardDetected(function (cardId) {
 Check the wiring before anything else:
 
 ```blocks
-let rfid = UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA)
-if (rfid.connected()) {
+let rfidReader = UNBdevRFID.createReader(UNBdevRFID.Connection.MikroBusA)
+if (rfidReader.isConnected()) {
     basic.showIcon(IconNames.Yes)
 } else {
     basic.showIcon(IconNames.No)
@@ -193,12 +194,12 @@ if (rfid.connected()) {
 
 | Symptom | Check |
 |---|---|
-| **is rfid connected?** is false | Wiring (see *Errors*); the reader is on **3.3V**, not 5V; the create block names the right socket. |
+| **is rfidReader connected?** is false | Wiring (see *Problems*); the reader is on **3.3V**, not 5V; the create block names the right socket. |
 | Connected, but no card is ever found | Hold the card flat and within about 3 cm, away from metal. |
 | The same card fires the event over and over | The card is at the edge of the range; hold it closer and still. |
-| **write … to card on rfid** never finishes | It waits for a card: tap one. |
+| **write … to card on rfidReader** never finishes | It waits for a card: tap one. |
 | **card text** is empty | Nothing was written yet, or see **last problem**. |
-| **card moved** or **bad read** when writing | Hold the card flat and still for about two seconds, until the tick appears. |
+| **card moved** or **bad reading** when writing | Hold the card flat and still for about two seconds, until the tick appears. |
 | **card not supported** | The card has a 7-byte ID; use a kit card. |
 
 ## Provenance
@@ -234,12 +235,13 @@ and `scripts/run-asserts.cjs` executes their assertions in Node; CI runs both.
 
 **2026-12-04, green Rev 4.1 board, RC522 on mikroBUS socket A** (wired SDA→CS,
 SCK→SCK, MOSI→SDI, MISO→SDO, RST→RST, 3.3V→3.3V, GND→GND), extension commit
-`2dc5d2c` (before the automatic retries):
+`2dc5d2c` (before the automatic retries). Blocks are named as they are now;
+the renames since then did not change what they do:
 
-* **is rfid connected?** was true.
+* **is rfidReader connected?** was true.
 * Two kit cards read as **7A5FB2A5** and **2445D23E**, the same ID on every
-  tap, and **on rfid card scanned** fired for each tap.
-* **write … to card on rfid** followed by **card text** read back **hello**
+  tap, and **on rfidReader card scanned** fired for each tap.
+* **write … to card on rfidReader** followed by **card text** read back **hello**
   three times.
 * Three writes failed while a card was moved, or with both cards near the
   reader. Those failures led to the automatic retries and the **card moved**
@@ -249,7 +251,7 @@ SCK→SCK, MOSI→SDI, MISO→SDO, RST→RST, 3.3V→3.3V, GND→GND), extension
 Still **pending**:
 
 * the automatic retries and the new problem names;
-* **is rfid connected?** on mikroBUS socket B and the I/O header, and with
+* **is rfidReader connected?** on mikroBUS socket B and the I/O header, and with
   the reader unplugged;
 * that the I/O header's SPI_EXT pins are the micro:bit's P13, P14 and P15 on
   the board revision used (Rev 4.1 and Rev 5.2);

@@ -8,10 +8,10 @@ control.assert(UNBdevRFID.pinFor(UNBdevRFID.Connection.P8) == DigitalPin.P8, "RF
 control.assert(UNBdevRFID.pinFor(UNBdevRFID.Connection.P0) == DigitalPin.P0, "RFID P0 route")
 control.assert(UNBdevRFID.pinFor(UNBdevRFID.Connection.P1) == DigitalPin.P1, "RFID P1 route")
 control.assert(UNBdevRFID.pinFor(UNBdevRFID.Connection.P2) == DigitalPin.P2, "RFID P2 route")
-control.assert(UNBdevRFID.isClick(UNBdevRFID.Connection.ClickA), "RFID Click A is a socket")
-control.assert(UNBdevRFID.isClick(UNBdevRFID.Connection.ClickB), "RFID Click B is a socket")
-control.assert(!UNBdevRFID.isClick(UNBdevRFID.Connection.P8), "RFID P8 is the I/O header")
-control.assert(!UNBdevRFID.isClick(UNBdevRFID.Connection.P0), "RFID P0 is the I/O header")
+control.assert(UNBdevRFID.isMikroBus(UNBdevRFID.Connection.MikroBusA), "RFID mikroBUS A is a socket")
+control.assert(UNBdevRFID.isMikroBus(UNBdevRFID.Connection.MikroBusB), "RFID mikroBUS B is a socket")
+control.assert(!UNBdevRFID.isMikroBus(UNBdevRFID.Connection.P8), "RFID P8 is the I/O header")
+control.assert(!UNBdevRFID.isMikroBus(UNBdevRFID.Connection.P0), "RFID P0 is the I/O header")
 
 // SPI address bytes (datasheet 8.1.2.3): read = 1 aaaaaa 0, write = 0 aaaaaa 0.
 control.assert(UNBdevRFID.readAddress(UNBdevRFID.VERSION_REG) == 0xee, "RFID read VersionReg")
@@ -46,13 +46,13 @@ control.assert(UNBdevRFID.toHex([0x0a, 0xff, 0x00, 0x7b]) == "0AFF007B", "RFID h
 control.assert(UNBdevRFID.toHex([]) == "", "RFID hex empty")
 
 // UID validation.
-control.assert(UNBdevRFID.errorForUid([0x12, 0x34, 0x56, 0x78, 0x08]) == UNBdevRFID.ErrorCode.None,
+control.assert(UNBdevRFID.problemForUid([0x12, 0x34, 0x56, 0x78, 0x08]) == UNBdevRFID.Problem.None,
     "RFID valid 4-byte UID")
-control.assert(UNBdevRFID.errorForUid([0x12, 0x34, 0x56, 0x78, 0x00]) == UNBdevRFID.ErrorCode.InvalidData,
+control.assert(UNBdevRFID.problemForUid([0x12, 0x34, 0x56, 0x78, 0x00]) == UNBdevRFID.Problem.BadReading,
     "RFID bad check byte")
-control.assert(UNBdevRFID.errorForUid([0x88, 0x04, 0x11, 0x22, 0x88 ^ 0x04 ^ 0x11 ^ 0x22]) == UNBdevRFID.ErrorCode.UnsupportedCard,
+control.assert(UNBdevRFID.problemForUid([0x88, 0x04, 0x11, 0x22, 0x88 ^ 0x04 ^ 0x11 ^ 0x22]) == UNBdevRFID.Problem.UnsupportedCard,
     "RFID 7-byte UID unsupported")
-control.assert(UNBdevRFID.errorForUid([0x12, 0x34, 0x56]) == UNBdevRFID.ErrorCode.InvalidData,
+control.assert(UNBdevRFID.problemForUid([0x12, 0x34, 0x56]) == UNBdevRFID.Problem.BadReading,
     "RFID short answer invalid")
 
 // CRC_A (ISO/IEC 14443-3) against published frames: HLTA 50 00 57 CD and
@@ -90,41 +90,41 @@ control.assert(UNBdevRFID.bytesToText([32, 32]) == "", "RFID blank card text")
 
 // ErrorReg after a command: collision means two cards; other errors are a
 // bad read, or a refused login while authenticating.
-control.assert(UNBdevRFID.errorForErrorReg(0x00, false) == UNBdevRFID.ErrorCode.None, "RFID no ErrorReg bits")
-control.assert(UNBdevRFID.errorForErrorReg(0x04, false) == UNBdevRFID.ErrorCode.None, "RFID CRC bit is checked in software")
-control.assert(UNBdevRFID.errorForErrorReg(0x08, false) == UNBdevRFID.ErrorCode.TwoCards, "RFID collision is two cards")
-control.assert(UNBdevRFID.errorForErrorReg(0x02, false) == UNBdevRFID.ErrorCode.InvalidData, "RFID parity is a bad read")
-control.assert(UNBdevRFID.errorForErrorReg(0x0a, false) == UNBdevRFID.ErrorCode.TwoCards, "RFID collision wins")
-control.assert(UNBdevRFID.errorForErrorReg(0x08, true) == UNBdevRFID.ErrorCode.CardLocked, "RFID refused login")
+control.assert(UNBdevRFID.problemForErrorReg(0x00, false) == UNBdevRFID.Problem.None, "RFID no ErrorReg bits")
+control.assert(UNBdevRFID.problemForErrorReg(0x04, false) == UNBdevRFID.Problem.None, "RFID CRC bit is checked in software")
+control.assert(UNBdevRFID.problemForErrorReg(0x08, false) == UNBdevRFID.Problem.TwoCards, "RFID collision is two cards")
+control.assert(UNBdevRFID.problemForErrorReg(0x02, false) == UNBdevRFID.Problem.BadReading, "RFID parity is a bad read")
+control.assert(UNBdevRFID.problemForErrorReg(0x0a, false) == UNBdevRFID.Problem.TwoCards, "RFID collision wins")
+control.assert(UNBdevRFID.problemForErrorReg(0x08, true) == UNBdevRFID.Problem.CardLocked, "RFID refused login")
 
 // Rescan before a retry: gone or swapped means the card moved.
-control.assert(UNBdevRFID.errorAfterRescan("", "7A5FB2A5", UNBdevRFID.ErrorCode.None) == UNBdevRFID.ErrorCode.CardMoved,
+control.assert(UNBdevRFID.problemAfterRescan("", "7A5FB2A5", UNBdevRFID.Problem.None) == UNBdevRFID.Problem.CardMoved,
     "RFID card gone is card moved")
-control.assert(UNBdevRFID.errorAfterRescan("2445D23E", "7A5FB2A5", UNBdevRFID.ErrorCode.None) == UNBdevRFID.ErrorCode.CardMoved,
+control.assert(UNBdevRFID.problemAfterRescan("2445D23E", "7A5FB2A5", UNBdevRFID.Problem.None) == UNBdevRFID.Problem.CardMoved,
     "RFID other card is card moved")
-control.assert(UNBdevRFID.errorAfterRescan("7A5FB2A5", "7A5FB2A5", UNBdevRFID.ErrorCode.None) == UNBdevRFID.ErrorCode.None,
+control.assert(UNBdevRFID.problemAfterRescan("7A5FB2A5", "7A5FB2A5", UNBdevRFID.Problem.None) == UNBdevRFID.Problem.None,
     "RFID same card can retry")
-control.assert(UNBdevRFID.errorAfterRescan("", "7A5FB2A5", UNBdevRFID.ErrorCode.TwoCards) == UNBdevRFID.ErrorCode.TwoCards,
+control.assert(UNBdevRFID.problemAfterRescan("", "7A5FB2A5", UNBdevRFID.Problem.TwoCards) == UNBdevRFID.Problem.TwoCards,
     "RFID rescan problem is kept")
 
 // Retry only when trying again can help.
-control.assert(UNBdevRFID.worthRetrying(UNBdevRFID.ErrorCode.InvalidData), "RFID retry bad read")
-control.assert(UNBdevRFID.worthRetrying(UNBdevRFID.ErrorCode.CardLocked), "RFID retry refused login")
-control.assert(UNBdevRFID.worthRetrying(UNBdevRFID.ErrorCode.Timeout), "RFID retry reader timeout")
-control.assert(!UNBdevRFID.worthRetrying(UNBdevRFID.ErrorCode.UnsupportedCard), "RFID no retry unsupported card")
-control.assert(!UNBdevRFID.worthRetrying(UNBdevRFID.ErrorCode.NotPresent), "RFID no retry missing reader")
-control.assert(!UNBdevRFID.worthRetrying(UNBdevRFID.ErrorCode.None), "RFID no retry without a problem")
+control.assert(UNBdevRFID.worthRetrying(UNBdevRFID.Problem.BadReading), "RFID retry bad read")
+control.assert(UNBdevRFID.worthRetrying(UNBdevRFID.Problem.CardLocked), "RFID retry refused login")
+control.assert(UNBdevRFID.worthRetrying(UNBdevRFID.Problem.NotAnswering), "RFID retry reader timeout")
+control.assert(!UNBdevRFID.worthRetrying(UNBdevRFID.Problem.UnsupportedCard), "RFID no retry unsupported card")
+control.assert(!UNBdevRFID.worthRetrying(UNBdevRFID.Problem.NotFound), "RFID no retry missing reader")
+control.assert(!UNBdevRFID.worthRetrying(UNBdevRFID.Problem.None), "RFID no retry without a problem")
 control.assert(UNBdevRFID.CARD_ATTEMPTS == 3, "RFID three tries")
 
 // Compile the public API without performing hardware I/O.
 if (false) {
-    const rfid = UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA)
+    const rfidReader = UNBdevRFID.createReader(UNBdevRFID.Connection.MikroBusA)
     const header = UNBdevRFID.createReader(UNBdevRFID.Connection.P8)
     header.writeText("hello")
-    if (header.readText() == "hello") basic.showIcon(IconNames.Yes)
-    rfid.onCardDetected(function (cardId) {
+    if (header.cardText() == "hello") basic.showIcon(IconNames.Yes)
+    rfidReader.onCardScanned(function (cardId) {
         basic.showString(cardId)
     })
-    if (rfid.connected() && rfid.cardPresent()) basic.showString(rfid.cardId())
-    if (rfid.lastError() != UNBdevRFID.ErrorCode.None) basic.showString(rfid.lastCardId())
+    if (rfidReader.isConnected() && rfidReader.isCardPresent()) basic.showString(rfidReader.cardId())
+    if (rfidReader.lastProblem() != UNBdevRFID.Problem.None) basic.showString(rfidReader.lastCardId())
 }

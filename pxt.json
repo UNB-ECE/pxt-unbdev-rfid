@@ -1,6 +1,6 @@
 {
     "name": "unbdev-rfid",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "description": "RC522 (MFRC522) RFID reader blocks for UNBdev.board: card ID and card text",
     "license": "MIT",
     "dependencies": {
@@ -11,14 +11,15 @@
         "rfid.ts",
         "docs/rfid.md",
         "docs/reference/rfid/create.md",
-        "docs/reference/rfid/card-present.md",
+        "docs/reference/rfid/is-card-present.md",
         "docs/reference/rfid/card-id.md",
-        "docs/reference/rfid/on-card.md",
+        "docs/reference/rfid/on-card-scanned.md",
         "docs/reference/rfid/last-card-id.md",
         "docs/reference/rfid/card-text.md",
         "docs/reference/rfid/write-text.md",
-        "docs/reference/rfid/connected.md",
-        "docs/reference/rfid/last-error.md"
+        "docs/reference/rfid/is-connected.md",
+        "docs/reference/rfid/last-problem.md",
+        "docs/reference/rfid/problem.md"
     ],
     "testFiles": [
         "test.ts"

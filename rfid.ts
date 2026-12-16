@@ -30,9 +30,9 @@ namespace UNBdevRFID {
     /** Where the reader is connected. */
     export enum Connection {
         //% block="mikroBUS A"
-        ClickA = 101,
+        MikroBusA = 101,
         //% block="mikroBUS B"
-        ClickB = 102,
+        MikroBusB = 102,
         //% block="micro:bit pins (SDA on P8)"
         P8 = 8,
         //% block="micro:bit pins (SDA on P2)"
@@ -44,23 +44,45 @@ namespace UNBdevRFID {
     }
 
     /** Problem with the newest scan. */
-    export enum ErrorCode {
+    export enum Problem {
         //% block="no problem"
+        //% blockIdentity=UNBdevRFID.problem
         None = 0,
         //% block="reader not found"
-        NotPresent = 1,
-        //% block="reader stopped answering"
-        Timeout = 2,
-        //% block="bad read"
-        InvalidData = 3,
+        //% blockIdentity=UNBdevRFID.problem
+        NotFound = 1,
+        //% block="reader not answering"
+        //% blockIdentity=UNBdevRFID.problem
+        NotAnswering = 2,
+        //% block="bad reading"
+        //% blockIdentity=UNBdevRFID.problem
+        BadReading = 3,
         //% block="card not supported"
+        //% blockIdentity=UNBdevRFID.problem
         UnsupportedCard = 4,
         //% block="card locked"
+        //% blockIdentity=UNBdevRFID.problem
         CardLocked = 5,
         //% block="card moved"
+        //% blockIdentity=UNBdevRFID.problem
         CardMoved = 6,
         //% block="two cards at once"
+        //% blockIdentity=UNBdevRFID.problem
         TwoCards = 7
+    }
+
+    /**
+     * A problem, to compare with last problem.
+     * @param value the problem, eg: UNBdevRFID.Problem.None
+     */
+    //% blockId=unbdev_rfid_problem
+    //% block="$value"
+    //% shim=TD_ID
+    //% group="Check"
+    //% weight=34
+    //% help=github:unbdev-rfid/docs/reference/rfid/problem
+    export function problem(value: Problem): Problem {
+        return value
     }
 
     // MFRC522 registers (datasheet section 9).
@@ -123,11 +145,11 @@ namespace UNBdevRFID {
      * mean a bad read, or a refused login during authentication.
      */
     //% blockHidden=true
-    export function errorForErrorReg(value: number, authenticating: boolean): ErrorCode {
-        if ((value & 0x1b) == 0) return ErrorCode.None
-        if (authenticating) return ErrorCode.CardLocked
-        if (value & 0x08) return ErrorCode.TwoCards
-        return ErrorCode.InvalidData
+    export function problemForErrorReg(value: number, authenticating: boolean): Problem {
+        if ((value & 0x1b) == 0) return Problem.None
+        if (authenticating) return Problem.CardLocked
+        if (value & 0x08) return Problem.TwoCards
+        return Problem.BadReading
     }
 
     /**
@@ -136,23 +158,23 @@ namespace UNBdevRFID {
      * moved; the same card means none, so the retry can go ahead.
      */
     //% blockHidden=true
-    export function errorAfterRescan(id: string, firstId: string, scanError: ErrorCode): ErrorCode {
-        if (id == "") return scanError == ErrorCode.None ? ErrorCode.CardMoved : scanError
-        if (id != firstId) return ErrorCode.CardMoved
-        return ErrorCode.None
+    export function problemAfterRescan(id: string, firstId: string, scanError: Problem): Problem {
+        if (id == "") return scanError == Problem.None ? Problem.CardMoved : scanError
+        if (id != firstId) return Problem.CardMoved
+        return Problem.None
     }
 
     /** True when trying the same card again can help. */
     //% blockHidden=true
-    export function worthRetrying(error: ErrorCode): boolean {
-        return error != ErrorCode.None && error != ErrorCode.UnsupportedCard
-            && error != ErrorCode.NotPresent
+    export function worthRetrying(error: Problem): boolean {
+        return error != Problem.None && error != Problem.UnsupportedCard
+            && error != Problem.NotFound
     }
 
     /** True when the reader is on a Click socket. */
     //% blockHidden=true
-    export function isClick(connection: Connection): boolean {
-        return connection == Connection.ClickA || connection == Connection.ClickB
+    export function isMikroBus(connection: Connection): boolean {
+        return connection == Connection.MikroBusA || connection == Connection.MikroBusB
     }
 
     /** Map an I/O header connection to the micro:bit chip-select pin. */
@@ -205,11 +227,11 @@ namespace UNBdevRFID {
      * the error it means, or None.
      */
     //% blockHidden=true
-    export function errorForUid(answer: number[]): ErrorCode {
-        if (answer.length != 5) return ErrorCode.InvalidData
-        if (!bccOk(answer)) return ErrorCode.InvalidData
-        if (answer[0] == CASCADE_TAG) return ErrorCode.UnsupportedCard
-        return ErrorCode.None
+    export function problemForUid(answer: number[]): Problem {
+        if (answer.length != 5) return Problem.BadReading
+        if (!bccOk(answer)) return Problem.BadReading
+        if (answer[0] == CASCADE_TAG) return Problem.UnsupportedCard
+        return Problem.None
     }
 
     /** ISO/IEC 14443-3 CRC_A of the bytes: [low byte, high byte]. */
@@ -298,7 +320,7 @@ namespace UNBdevRFID {
         private port: UNBdevBoard.Port
         private cs: DigitalPin
         private ready = false
-        private error = ErrorCode.None
+        private error = Problem.None
         private lastId = ""
         private uid: number[] = []
         private present = false
@@ -308,20 +330,20 @@ namespace UNBdevRFID {
         private handler: (cardId: string) => void = null
 
         constructor(connection: Connection) {
-            this.click = isClick(connection)
-            this.port = connection == Connection.ClickB
+            this.click = isMikroBus(connection)
+            this.port = connection == Connection.MikroBusB
                 ? UNBdevBoard.Port.ClickB : UNBdevBoard.Port.ClickA
             this.cs = pinFor(connection)
         }
 
         /** Check whether a card is on the reader. */
-        //% blockId=unbdev_rfid_card_present
+        //% blockId=unbdev_rfid_is_card_present
         //% block="is a card on $this?"
-        //% this.shadow=variables_get this.defl=rfid
+        //% this.shadow=variables_get this.defl=rfidReader
         //% group="Read"
         //% weight=90
-        //% help=github:unbdev-rfid/docs/reference/rfid/card-present
-        cardPresent(): boolean {
+        //% help=github:unbdev-rfid/docs/reference/rfid/is-card-present
+        isCardPresent(): boolean {
             this.lock()
             const id = this.scan()
             this.unlock()
@@ -331,7 +353,7 @@ namespace UNBdevRFID {
         /** Read the ID of the card on the reader, or "" when there is none. */
         //% blockId=unbdev_rfid_card_id
         //% block="$this card ID"
-        //% this.shadow=variables_get this.defl=rfid
+        //% this.shadow=variables_get this.defl=rfidReader
         //% group="Read"
         //% weight=85
         //% help=github:unbdev-rfid/docs/reference/rfid/card-id
@@ -346,15 +368,15 @@ namespace UNBdevRFID {
         // afterOnStart: MakeCode otherwise emits event blocks before "on
         // start", so the handler would be registered on a variable that is
         // still null.
-        //% blockId=unbdev_rfid_on_card
+        //% blockId=unbdev_rfid_on_card_scanned
         //% block="on $this card scanned"
-        //% this.shadow=variables_get this.defl=rfid
+        //% this.shadow=variables_get this.defl=rfidReader
         //% draggableParameters="reporter"
         //% afterOnStart=true
         //% group="Events"
         //% weight=70
-        //% help=github:unbdev-rfid/docs/reference/rfid/on-card
-        onCardDetected(handler: (cardId: string) => void): void {
+        //% help=github:unbdev-rfid/docs/reference/rfid/on-card-scanned
+        onCardScanned(handler: (cardId: string) => void): void {
             this.handler = handler
             this.startPolling()
         }
@@ -362,7 +384,7 @@ namespace UNBdevRFID {
         /** The ID of the last card read, kept after the card is removed. */
         //% blockId=unbdev_rfid_last_card_id
         //% block="$this last card ID"
-        //% this.shadow=variables_get this.defl=rfid
+        //% this.shadow=variables_get this.defl=rfidReader
         //% group="Read"
         //% weight=80
         //% help=github:unbdev-rfid/docs/reference/rfid/last-card-id
@@ -372,15 +394,15 @@ namespace UNBdevRFID {
 
         /**
          * Read the text stored on the card on the reader, or "" when there
-         * is no card or the read failed (see last error).
+         * is no card or the read failed (see last problem).
          */
-        //% blockId=unbdev_rfid_read_text
+        //% blockId=unbdev_rfid_card_text
         //% block="$this card text"
-        //% this.shadow=variables_get this.defl=rfid
+        //% this.shadow=variables_get this.defl=rfidReader
         //% group="Card text"
         //% weight=65
         //% help=github:unbdev-rfid/docs/reference/rfid/card-text
-        readText(): string {
+        cardText(): string {
             this.lock()
             let text = ""
             const id = this.scan()
@@ -394,13 +416,13 @@ namespace UNBdevRFID {
 
         /**
          * Store text on a card: wait until a card is on the reader, then
-         * write up to 48 characters. Check last error to see whether it
+         * write up to 48 characters. Check last problem to see whether it
          * worked.
          * @param text the text to store, eg: "hello"
          */
         //% blockId=unbdev_rfid_write_text
         //% block="write $text to card on $this"
-        //% this.shadow=variables_get this.defl=rfid
+        //% this.shadow=variables_get this.defl=rfidReader
         //% text.defl="hello"
         //% group="Card text"
         //% weight=60
@@ -410,7 +432,7 @@ namespace UNBdevRFID {
             while (true) {
                 this.lock()
                 const id = this.scan()
-                if (id != "" || this.error != ErrorCode.None) {
+                if (id != "" || this.error != Problem.None) {
                     if (id != "") this.textOperation(id, bytes)
                     this.unlock()
                     return
@@ -421,13 +443,13 @@ namespace UNBdevRFID {
         }
 
         /** Check whether the reader answers on SPI. */
-        //% blockId=unbdev_rfid_connected
+        //% blockId=unbdev_rfid_is_connected
         //% block="is $this connected?"
-        //% this.shadow=variables_get this.defl=rfid
+        //% this.shadow=variables_get this.defl=rfidReader
         //% group="Check"
         //% weight=40
-        //% help=github:unbdev-rfid/docs/reference/rfid/connected
-        connected(): boolean {
+        //% help=github:unbdev-rfid/docs/reference/rfid/is-connected
+        isConnected(): boolean {
             this.lock()
             this.ready = false
             const ok = this.begin()
@@ -436,31 +458,31 @@ namespace UNBdevRFID {
         }
 
         /** The problem with the newest scan, or none. */
-        //% blockId=unbdev_rfid_last_error
+        //% blockId=unbdev_rfid_last_problem
         //% block="$this last problem"
-        //% this.shadow=variables_get this.defl=rfid
+        //% this.shadow=variables_get this.defl=rfidReader
         //% group="Check"
         //% weight=35
-        //% help=github:unbdev-rfid/docs/reference/rfid/last-error
-        lastError(): ErrorCode {
+        //% help=github:unbdev-rfid/docs/reference/rfid/last-problem
+        lastProblem(): Problem {
             return this.error
         }
 
         // Look for a card. Returns its ID, or "" when there is none or the
-        // scan failed (see lastError). A card that has just been read is
+        // scan failed (see lastProblem). A card that has just been read is
         // left in the READY or ACTIVE state, which ignores the first wake-up
         // command; the second one finds it again. Call with the lock held.
         private scan(): string {
             let id = ""
             if (this.begin()) {
-                this.error = ErrorCode.None
+                this.error = Problem.None
                 let answered = this.wakeUp()
-                if (!answered && this.error == ErrorCode.None) answered = this.wakeUp()
+                if (!answered && this.error == Problem.None) answered = this.wakeUp()
                 if (answered) {
                     const answer = this.transceive([PICC_SEL_CL1, 0x20], 0x00)
                     if (answer) {
-                        this.error = errorForUid(answer)
-                        if (this.error == ErrorCode.None) {
+                        this.error = problemForUid(answer)
+                        if (this.error == Problem.None) {
                             this.uid = answer
                             id = toHex(answer.slice(0, 4))
                         }
@@ -475,22 +497,22 @@ namespace UNBdevRFID {
         // up to CARD_ATTEMPTS times so a small wobble does not fail. Before
         // each retry the card is scanned again: if it has gone, or another
         // card is there, the problem is CardMoved. Returns the text read ("" for
-        // a write), or null with the problem in lastError. Call with the lock
+        // a write), or null with the problem in lastProblem. Call with the lock
         // held, after scan() found the card firstId.
         private textOperation(firstId: string, bytes: number[]): string {
             for (let attempt = 0; attempt < CARD_ATTEMPTS; attempt++) {
                 if (attempt > 0) {
-                    if (this.error == ErrorCode.None) this.error = ErrorCode.InvalidData
+                    if (this.error == Problem.None) this.error = Problem.BadReading
                     if (!worthRetrying(this.error)) return null
                     basic.pause(RETRY_PAUSE_MS)
                     const id = this.scan()
-                    const problem = errorAfterRescan(id, firstId, this.error)
-                    if (problem != ErrorCode.None) {
+                    const problem = problemAfterRescan(id, firstId, this.error)
+                    if (problem != Problem.None) {
                         this.error = problem
                         return null
                     }
                 }
-                this.error = ErrorCode.None
+                this.error = Problem.None
                 let result: string = null
                 if (this.openSector()) {
                     result = bytes ? this.writeTextBlocks(bytes) : this.readTextBlocks()
@@ -531,17 +553,17 @@ namespace UNBdevRFID {
         private openSector(): boolean {
             const select = this.transceive(withCrc([PICC_SEL_CL1, 0x70].concat(this.uid)), 0x00)
             if (!select || select.length != 3 || !crcOk(select)) {
-                if (this.error == ErrorCode.None) this.error = ErrorCode.InvalidData
+                if (this.error == Problem.None) this.error = Problem.BadReading
                 return false
             }
             const auth = [PICC_AUTH_KEY_A, TEXT_BLOCKS[0]].concat(DEFAULT_KEY)
                 .concat(this.uid.slice(0, 4))
             this.runCommand(CMD_MF_AUTHENT, auth, 0x00)
-            if (this.error == ErrorCode.None
+            if (this.error == Problem.None
                 && (this.readRegister(STATUS2_REG) & 0x08) == 0) {    // MFCrypto1On
-                this.error = ErrorCode.CardLocked
+                this.error = Problem.CardLocked
             }
-            return this.error == ErrorCode.None
+            return this.error == Problem.None
         }
 
         private closeSector(): void {
@@ -551,7 +573,7 @@ namespace UNBdevRFID {
         private readBlock(block: number): number[] {
             const answer = this.transceive(withCrc([PICC_READ, block]), 0x00)
             if (!answer || answer.length != BLOCK_SIZE + 2 || !crcOk(answer)) {
-                if (this.error == ErrorCode.None) this.error = ErrorCode.InvalidData
+                if (this.error == Problem.None) this.error = Problem.BadReading
                 return null
             }
             return answer.slice(0, BLOCK_SIZE)
@@ -562,7 +584,7 @@ namespace UNBdevRFID {
             if (TEXT_BLOCKS.indexOf(block) < 0 || data.length != BLOCK_SIZE) return false
             if (!ackOk(this.transceive(withCrc([PICC_WRITE, block]), 0x00))
                 || !ackOk(this.transceive(withCrc(data), 0x00))) {
-                if (this.error == ErrorCode.None) this.error = ErrorCode.InvalidData
+                if (this.error == Problem.None) this.error = Problem.BadReading
                 return false
             }
             return true
@@ -596,7 +618,7 @@ namespace UNBdevRFID {
             for (let i = 0; i < 10 && (this.readRegister(COMMAND_REG) & 0x10) != 0; i++) basic.pause(10)
 
             if (!readerPresent(this.readRegister(VERSION_REG))) {
-                this.error = ErrorCode.NotPresent
+                this.error = Problem.NotFound
                 return false
             }
             // Timer: 13.56 MHz / (2 * 169 + 1) = 40 kHz; 1000 ticks = 25 ms
@@ -610,7 +632,7 @@ namespace UNBdevRFID {
             const tx = this.readRegister(TX_CONTROL_REG)
             if ((tx & 0x03) != 0x03) this.writeRegister(TX_CONTROL_REG, tx | 0x03)  // antenna on
             this.ready = true
-            this.error = ErrorCode.None
+            this.error = Problem.None
             return true
         }
 
@@ -638,19 +660,19 @@ namespace UNBdevRFID {
                 const irq = this.readRegister(COM_IRQ_REG)
                 if (irq & 0x30) break                   // RxIRq or IdleIRq: done
                 if (irq & 0x01) {                       // TimerIRq: no answer
-                    if (command == CMD_MF_AUTHENT) this.error = ErrorCode.CardLocked
+                    if (command == CMD_MF_AUTHENT) this.error = Problem.CardLocked
                     return null
                 }
                 if (input.runningTime() - start > TRANSCEIVE_TIMEOUT_MS) {
-                    this.error = ErrorCode.Timeout
+                    this.error = Problem.NotAnswering
                     this.ready = false
                     return null
                 }
             }
             if (command == CMD_TRANSCEIVE) this.writeRegister(BIT_FRAMING_REG, bitFraming)
 
-            const problem = errorForErrorReg(this.readRegister(ERROR_REG), command == CMD_MF_AUTHENT)
-            if (problem != ErrorCode.None) {
+            const problem = problemForErrorReg(this.readRegister(ERROR_REG), command == CMD_MF_AUTHENT)
+            if (problem != Problem.None) {
                 this.error = problem
                 return null
             }
@@ -768,8 +790,8 @@ namespace UNBdevRFID {
     /** Create an RC522 RFID reader. */
     //% blockId=unbdev_rfid_create
     //% block="UNBdev.board RFID reader on $connection"
-    //% connection.defl=UNBdevRFID.Connection.ClickA
-    //% blockSetVariable="rfid"
+    //% connection.defl=UNBdevRFID.Connection.MikroBusA
+    //% blockSetVariable="rfidReader"
     //% group="Read"
     //% weight=100
     //% help=github:unbdev-rfid/docs/reference/rfid/create

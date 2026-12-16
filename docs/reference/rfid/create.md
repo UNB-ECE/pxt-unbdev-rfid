@@ -3,10 +3,10 @@
 Create an RC522 RFID reader.
 
 ```sig
-UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA)
+UNBdevRFID.createReader(UNBdevRFID.Connection.MikroBusA)
 ```
 
-The block makes a variable called **rfid** that holds the reader. All the
+The block makes a variable called **rfidReader** that holds the reader. All the
 other RFID blocks use that variable. Put it in **on start**.
 
 ## Parameters
@@ -52,9 +52,9 @@ All seven wires go to the same side of the socket.
 ## Example
 
 ```blocks
-let rfid = UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA)
+let rfidReader = UNBdevRFID.createReader(UNBdevRFID.Connection.MikroBusA)
 basic.forever(function () {
-    if (rfid.cardPresent()) {
+    if (rfidReader.isCardPresent()) {
         basic.showIcon(IconNames.Yes)
     } else {
         basic.clearScreen()
@@ -65,7 +65,7 @@ basic.forever(function () {
 
 ## See also
 
-**card ID**, **on rfid card scanned**, **card text**, **is rfid connected?**
+**card ID**, **on rfidReader card scanned**, **card text**, **is rfidReader connected?**
 
 ```package
 unbdev-rfid=github:UNB-ECE/pxt-unbdev-rfid

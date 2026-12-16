@@ -3,7 +3,7 @@
 Store text on a card.
 
 ```sig
-UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA).writeText("hello")
+UNBdevRFID.createReader(UNBdevRFID.Connection.MikroBusA).writeText("hello")
 ```
 
 ## Parameters
@@ -25,11 +25,11 @@ UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA).writeText("hello")
 ## Example
 
 ```blocks
-let rfid = UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA)
+let rfidReader = UNBdevRFID.createReader(UNBdevRFID.Connection.MikroBusA)
 input.onButtonPressed(Button.AB, function () {
     basic.showString("TAP")
-    rfid.writeText("hello")
-    if (rfid.lastError() == UNBdevRFID.ErrorCode.None) {
+    rfidReader.writeText("hello")
+    if (rfidReader.lastProblem() == UNBdevRFID.Problem.None) {
         basic.showIcon(IconNames.Yes)
     } else {
         basic.showIcon(IconNames.No)

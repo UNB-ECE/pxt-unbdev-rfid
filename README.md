@@ -32,20 +32,21 @@ dialog. The package declares:
 After import, the **UNBdev.board RFID** category provides:
 
 * **UNBdev.board RFID reader on mikroBUS A** — create an instance and a variable
-  called **rfid**; choose mikroBUS socket B or a micro:bit pins option to match the wiring.
-* **is a card on rfid?**, **card ID** (for example `A1B2C3D4`), and **last card
+  called **rfidReader**; choose mikroBUS socket B or a micro:bit pins option to match the wiring.
+* **is a card on rfidReader?**, **card ID** (for example `A1B2C3D4`), and **last card
   ID**.
-* **card text** and **write … to card on rfid** — read and store up to 48
+* **card text** and **write … to card on rfidReader** — read and store up to 48
   characters on the card.
-* **on rfid card scanned (cardId)** — run code once each time a card is placed
+* **on rfidReader card scanned (cardId)** — run code once each time a card is placed
   on the reader.
-* **is rfid connected?** and **last problem** — check the wiring.
+* **is rfidReader connected?** and **last problem** — check the wiring.
+* **problem** — a problem value (such as **no problem**) to compare with **last problem**.
 
 A typical program:
 
 ```blocks
-let rfid = UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA)
-rfid.onCardDetected(function (cardId) {
+let rfidReader = UNBdevRFID.createReader(UNBdevRFID.Connection.MikroBusA)
+rfidReader.onCardScanned(function (cardId) {
     music.playTone(Note.C5, music.beat(BeatFraction.Eighth))
     basic.showString(cardId)
 })

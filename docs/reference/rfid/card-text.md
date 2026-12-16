@@ -3,7 +3,7 @@
 Read the text stored on the card that is on the reader.
 
 ```sig
-UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA).readText()
+UNBdevRFID.createReader(UNBdevRFID.Connection.MikroBusA).cardText()
 ```
 
 ## Returns
@@ -14,7 +14,7 @@ UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA).readText()
 ## Usage notes
 
 * The text is kept in the card's data blocks 8, 9 and 10, and opened with the
-  card's factory key. Text written by **write … to card on rfid** (or by the
+  card's factory key. Text written by **write … to card on rfidReader** (or by the
   Brilliant Labs MFRC522 Click blocks) reads back here.
 * A card whose key was changed gives **last problem** **card locked**.
 * Hold the card still until the text appears: on a mikroBUS socket the read
@@ -24,15 +24,15 @@ UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA).readText()
 ## Example
 
 ```blocks
-let rfid = UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA)
-rfid.onCardDetected(function (cardId) {
-    basic.showString(rfid.readText())
+let rfidReader = UNBdevRFID.createReader(UNBdevRFID.Connection.MikroBusA)
+rfidReader.onCardScanned(function (cardId) {
+    basic.showString(rfidReader.cardText())
 })
 ```
 
 ## See also
 
-**write … to card on rfid**, **card ID**
+**write … to card on rfidReader**, **card ID**
 
 ```package
 unbdev-rfid=github:UNB-ECE/pxt-unbdev-rfid

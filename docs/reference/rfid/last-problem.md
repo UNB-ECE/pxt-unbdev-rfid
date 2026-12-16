@@ -3,16 +3,16 @@
 Find out whether the newest scan worked.
 
 ```sig
-UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA).lastError()
+UNBdevRFID.createReader(UNBdevRFID.Connection.MikroBusA).lastProblem()
 ```
 
 ## Returns
 
 * **no problem** — the scan worked, with or without a card.
 * **reader not found** — the chip did not answer: check the wiring.
-* **reader stopped answering** — the chip stopped answering part-way: check
+* **reader not answering** — the chip stopped answering part-way: check
   for a loose wire.
-* **bad read** — the card's answer was garbled three times in a row: hold the
+* **bad reading** — the card's answer was garbled three times in a row: hold the
   card flat and closer.
 * **card not supported** — the card has a 7-byte ID.
 * **card locked** — the card refused the factory key, so its text cannot be
@@ -31,11 +31,14 @@ reported.
 ## Example
 
 ```blocks
-let rfid = UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA)
+let rfidReader = UNBdevRFID.createReader(UNBdevRFID.Connection.MikroBusA)
 basic.forever(function () {
-    rfid.cardPresent()
-    if (rfid.lastError() == UNBdevRFID.ErrorCode.NotPresent) {
+    if (rfidReader.isCardPresent()) {
+        basic.showIcon(IconNames.Yes)
+    } else if (rfidReader.lastProblem() == UNBdevRFID.Problem.NotFound) {
         basic.showIcon(IconNames.No)
+    } else {
+        basic.clearScreen()
     }
     basic.pause(1000)
 })
@@ -43,7 +46,7 @@ basic.forever(function () {
 
 ## See also
 
-**is rfid connected?**, **card ID**
+**problem**, **is rfidReader connected?**, **card ID**
 
 ```package
 unbdev-rfid=github:UNB-ECE/pxt-unbdev-rfid

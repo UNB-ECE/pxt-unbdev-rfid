@@ -9,11 +9,12 @@ pending.
 ## RFID reader
 
 * [Create an RFID reader](rfid/create.md)
-* [Is a card on the reader?](rfid/card-present.md)
+* [Is a card on the reader?](rfid/is-card-present.md)
 * [Card ID](rfid/card-id.md)
-* [On card scanned](rfid/on-card.md)
+* [On card scanned](rfid/on-card-scanned.md)
 * [Last card ID](rfid/last-card-id.md)
 * [Card text](rfid/card-text.md)
 * [Write text to card](rfid/write-text.md)
-* [Is the reader connected?](rfid/connected.md)
-* [Last problem](rfid/last-error.md)
+* [Is the reader connected?](rfid/is-connected.md)
+* [Last problem](rfid/last-problem.md)
+* [Problem](rfid/problem.md)

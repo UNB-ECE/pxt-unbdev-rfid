@@ -3,7 +3,7 @@
 Run code once each time a card is placed on the reader.
 
 ```sig
-UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA).onCardDetected(function (cardId) {})
+UNBdevRFID.createReader(UNBdevRFID.Connection.MikroBusA).onCardScanned(function (cardId) {})
 ```
 
 ## Parameters
@@ -22,8 +22,8 @@ UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA).onCardDetected(function (c
 ## Example
 
 ```blocks
-let rfid = UNBdevRFID.createReader(UNBdevRFID.Connection.ClickA)
-rfid.onCardDetected(function (cardId) {
+let rfidReader = UNBdevRFID.createReader(UNBdevRFID.Connection.MikroBusA)
+rfidReader.onCardScanned(function (cardId) {
     music.playTone(Note.C5, music.beat(BeatFraction.Eighth))
     basic.showString(cardId)
 })
